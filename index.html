@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>EnDo — BodhMint Assistant</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; }
+    .row { display: flex; gap: 8px; margin-bottom: 12px; }
+    input, select, button { padding: 10px; font-size: 14px; }
+    input { flex: 1; }
+    pre { background: #f4f4f5; padding: 14px; border-radius: 8px; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>EnDo Assistant</h1>
+  <div class="row">
+    <select id="exam">
+      <option value="jee">JEE</option>
+      <option value="neet">NEET</option>
+      <option value="mht_cet">MHT-CET</option>
+      <option value="multi">Auto</option>
+    </select>
+    <select id="lang">
+      <option value="auto">Auto Lang</option>
+      <option value="hinglish">Hinglish</option>
+      <option value="hi">Hindi</option>
+      <option value="en">English</option>
+    </select>
+  </div>
+  <div class="row">
+    <input id="msg" placeholder="Ask about JEE Main 2027..." />
+    <button id="send">Ask</button>
+  </div>
+  <pre id="out">Ready.</pre>
+  <script type="module">
+    import { askEnDo } from "./endo-widget.js";
+    const WORKER_URL = "https://endo-bodhmint-worker.your-subdomain.workers.dev";
+    document.getElementById("send").addEventListener("click", async () => {
+      const message = document.getElementById("msg").value.trim();
+      const exam_code = document.getElementById("exam").value;
+      const lang = document.getElementById("lang").value;
+      if (!message) return;
+      document.getElementById("out").textContent = "Thinking...";
+      const res = await askEnDo(WORKER_URL, { message, exam_code, lang });
+      document.getElementById("out").textContent = JSON.stringify(res, null, 2);
+    });
+  </script>
+</body>
+</html>
