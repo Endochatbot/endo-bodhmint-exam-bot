@@ -6,9 +6,9 @@
   <title>EnDo — BodhMint Assistant</title>
   <style>
     body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; }
-    .row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
     input, select, button { padding: 10px; font-size: 14px; }
-    input { flex: 1; }
+    input { flex: 1; min-width: 220px; }
     pre { background: #f4f4f5; padding: 14px; border-radius: 8px; white-space: pre-wrap; }
   </style>
 </head>
@@ -16,9 +16,11 @@
   <h1>EnDo Assistant</h1>
   <div class="row">
     <select id="exam">
-      <option value="jee">JEE</option>
+      <option value="jee_main">JEE Main</option>
+      <option value="jee_adv">JEE Advanced</option>
       <option value="neet">NEET</option>
       <option value="mht_cet">MHT-CET</option>
+      <option value="state_cet">State CET</option>
       <option value="multi">Auto</option>
     </select>
     <select id="lang">
@@ -29,21 +31,41 @@
     </select>
   </div>
   <div class="row">
-    <input id="msg" placeholder="Ask about JEE Main 2027..." />
+    <input id="msg" placeholder="Ask about JEE Main, JEE Adv, NEET, or CET..." />
     <button id="send">Ask</button>
   </div>
   <pre id="out">Ready.</pre>
   <script type="module">
-    import { askEnDo } from "./endo-widget.js";
-    const WORKER_URL = "https://endo-bodhmint-worker.your-subdomain.workers.dev";
+    const WORKER_URL = "https://snowy-dawn-8369.endo-bodhmint.workers.dev";
+
+    let askFn = async (baseUrl, payload) => {
+      const r = await fetch(`${baseUrl}/api/endo/query`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      return r.json();
+    };
+
+    try {
+      const mod = await import("./endo-widget.js");
+      if (typeof mod.askEnDo === "function") askFn = mod.askEnDo;
+    } catch (_) {
+      // Fallback fetch active if endo-widget.js is not present
+    }
+
     document.getElementById("send").addEventListener("click", async () => {
       const message = document.getElementById("msg").value.trim();
       const exam_code = document.getElementById("exam").value;
       const lang = document.getElementById("lang").value;
       if (!message) return;
       document.getElementById("out").textContent = "Thinking...";
-      const res = await askEnDo(WORKER_URL, { message, exam_code, lang });
-      document.getElementById("out").textContent = JSON.stringify(res, null, 2);
+      try {
+        const res = await askFn(WORKER_URL, { message, exam_code, lang });
+        document.getElementById("out").textContent = JSON.stringify(res, null, 2);
+      } catch (err) {
+        document.getElementById("out").textContent = JSON.stringify({ error: String(err) }, null, 2);
+      }
     });
   </script>
 </body>
