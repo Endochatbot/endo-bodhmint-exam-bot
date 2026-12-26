@@ -1,3 +1,7 @@
-# EnDo — BodhMint Exam Guidance
+# endo-bodhmint-exam-bot
 
-Repository layout for EnDo (Cloudflare Worker backend, Supabase SQL RAG/cache, and Netlify frontend).
+EnDo — BodhMint Multi-Exam AI Assistant (JEE Main, JEE Advanced, NEET, MHT-CET, State CET).
+
+- **Frontend:** GitHub Pages (`index.html` + `endo-widget.js`)
+- **Backend:** Cloudflare Worker (`https://snowy-dawn-8369.endo-bodhmint.workers.dev`)
+- **Contact:** bodhai.info@gmail.com
