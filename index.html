@@ -33,7 +33,6 @@
     h1 { margin: 0 0 8px; font-size: 24px; }
     p { margin: 0; color: var(--muted); line-height: 1.5; }
 
-    /* Floating Widget Launcher (Bottom-Right) */
     .endo-fab {
       position: fixed;
       right: 22px;
@@ -44,7 +43,7 @@
       gap: 10px;
       padding: 8px 14px 8px 8px;
       border-radius: 999px;
-      border: 1px solid rgba(255,255,255,0.25);
+      border: 1px solid rgba(255, 255, 255, 0.25);
       background: linear-gradient(135deg, var(--brand), var(--brand-dark));
       color: #fff;
       font-weight: 600;
@@ -56,7 +55,6 @@
       width: 36px;
       height: 36px;
       border-radius: 50%;
-      object-fit: cover;
       background: #fff;
       display: grid;
       place-items: center;
@@ -67,7 +65,6 @@
     }
     .endo-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 
-    /* Chat Drawer (Bottom-Right) */
     .endo-panel {
       position: fixed;
       right: 22px;
@@ -183,12 +180,12 @@
 
     <div class="endo-controls">
       <select id="examCode">
+        <option value="multi">Auto</option>
         <option value="jee_main">JEE Main</option>
         <option value="jee_adv">JEE Advanced</option>
         <option value="neet">NEET</option>
         <option value="mht_cet">MHT-CET</option>
         <option value="state_cet">State CET</option>
-        <option value="multi">Auto</option>
       </select>
       <select id="langCode">
         <option value="auto">Auto Lang</option>
@@ -204,7 +201,7 @@
 
     <form class="endo-foot" id="endoForm">
       <input id="endoInput" placeholder="Ask about JEE, NEET, or CET..." required />
-      <button type="submit">Send</button>
+      <button type="submit" id="endoSend">Send</button>
     </form>
   </div>
 
@@ -213,22 +210,27 @@
     <span>EnDo</span>
   </button>
 
-  <script>
-    const WORKER_URL = "https://snowy-dawn-8369.endo-bodhmint.workers.dev";
-    const LOGO_URL = "./logo.png"; // Change if your logo is in another path
+  <script type="module">
+    import { askEnDo, resolveLogoUrl } from "./endo-widget.js";
 
-    function applyLogo(url) {
+    const WORKER_URL = "https://snowy-dawn-8369.endo-bodhmint.workers.dev";
+    const LOGO_CANDIDATES = ["./logo.png", "./assets/logo.png"];
+
+    async function applyLogo() {
+      const url = await resolveLogoUrl(LOGO_CANDIDATES);
+      if (!url) return;
       const imgHtml = `<img src="${url}" alt="BodhMint Logo" onerror="this.parentElement.textContent='BM'">`;
       document.getElementById("headLogo").innerHTML = imgHtml;
       document.getElementById("fabLogo").innerHTML = imgHtml;
     }
-    applyLogo(LOGO_URL);
+    applyLogo();
 
     const panel = document.getElementById("endoPanel");
     const fab = document.getElementById("endoFab");
     const closeBtn = document.getElementById("endoClose");
     const form = document.getElementById("endoForm");
     const input = document.getElementById("endoInput");
+    const sendBtn = document.getElementById("endoSend");
     const msgs = document.getElementById("endoMsgs");
 
     fab.addEventListener("click", () => panel.classList.toggle("open"));
@@ -247,23 +249,24 @@
       e.preventDefault();
       const message = input.value.trim();
       if (!message) return;
+
       const exam_code = document.getElementById("examCode").value;
       const lang = document.getElementById("langCode").value;
 
       addMsg(message, "user");
       input.value = "";
+      sendBtn.disabled = true;
       const pending = addMsg("Thinking...", "bot");
 
       try {
-        const res = await fetch(`${WORKER_URL}/api/endo/query`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message, exam_code, lang })
-        });
-        const data = await res.json();
+        const data = await askEnDo(WORKER_URL, { message, exam_code, lang }, 12000);
         pending.textContent = data.answer || data.reply || JSON.stringify(data, null, 2);
       } catch (err) {
-        pending.textContent = `Error: ${err.message}`;
+        pending.textContent = err.name === "AbortError"
+          ? "Timeout (12s): Worker ne jawab nahi diya."
+          : `Error: ${err.message}`;
+      } finally {
+        sendBtn.disabled = false;
       }
     });
   </script>
